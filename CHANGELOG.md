@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.10.2 — 2026-12-02
+
+- Tested with WordPress 7.2.
+- The chat panel is now a native `<dialog>` element, opened non-modally, so it still sits beside the page without blocking it. Escape, the close button and clicking outside all close it as before, and focus returns to the chat button.
+
 ## 2.10.1 — 2026-11-21
 
 - Fixed: `site-chat/update-settings` stored `enabled` and `log_enabled` with a `(bool)` cast, so the string `"false"`, which agents often send, switched the widget or logging on. Both now go through `rest_sanitize_boolean()`. WordPress 7.2 sanitizes ability input before the callback runs, so it already converts the string there; on WordPress 6.9–7.1 the raw value reached the callback.

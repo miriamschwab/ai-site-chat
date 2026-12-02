@@ -3,7 +3,7 @@
  * Plugin Name:       AI Site Chat
  * Plugin URI:        https://miriamschwab.me/plugins/site-chat
  * Description:       Adds an AI-powered floating chat widget to your site. Visitors can ask questions and get answers based on your published content, powered by Claude.
- * Version:           2.10.1
+ * Version:           2.10.2
  * Author:            Miriam Schwab
  * Author URI:        https://miriamschwab.me
  * License:           GPL-2.0-or-later
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SITE_CHAT_VERSION', '2.10.1' );
+define( 'SITE_CHAT_VERSION', '2.10.2' );
 define( 'SITE_CHAT_MAX_CONTEXT_CHARS', 200000 );
 define( 'SITE_CHAT_MAX_POST_CONTENT_CHARS', 1500 );
 define( 'SITE_CHAT_MAX_FIELD_CHARS', 500 );
@@ -1798,7 +1798,7 @@ add_action(
 		<span id="sc-toggle-label"><?php echo esc_html( $toggle_label ); ?></span>
 	</button>
 
-	<div id="sc-panel" hidden role="dialog" aria-label="<?php esc_attr_e( 'Site chat', 'site-chat' ); ?>" aria-modal="false">
+	<dialog id="sc-panel" aria-label="<?php esc_attr_e( 'Site chat', 'site-chat' ); ?>">
 		<div id="sc-header">
 			<span><?php echo esc_html( $header_text ); ?></span>
 			<button id="sc-close" aria-label="<?php esc_attr_e( 'Close chat', 'site-chat' ); ?>">
@@ -1816,7 +1816,7 @@ add_action(
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><line x1="22" y1="2" x2="11" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polygon points="22 2 15 22 11 13 2 9 22 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
 			</button>
 		</div>
-	</div>
+	</dialog>
 
 </div>
 
@@ -1860,7 +1860,16 @@ add_action(
 }
 
 /* ---- Panel ---- */
+/* A native <dialog>, opened non-modally with show(). The first six lines reset the browser's
+dialog defaults (centring margin, padding, inset, max sizes, text colour) so bottom/right still
+position it. */
 #sc-panel {
+	margin: 0;
+	padding: 0;
+	inset: auto;
+	color: inherit;
+	max-width: none;
+	max-height: none;
 	position: absolute;
 	bottom: calc(100% + 10px);
 	right: 0;
@@ -1873,7 +1882,8 @@ add_action(
 	flex-direction: column;
 	overflow: hidden;
 }
-#sc-panel[hidden] { display: none; }
+/* display:flex above beats the browser's closed-dialog rule, so hide it here. */
+#sc-panel:not([open]) { display: none; }
 
 [data-theme="dark"] #sc-panel {
 	background: #242424;
@@ -2153,13 +2163,16 @@ add_action(
 	var messages    = document.getElementById('sc-messages');
 	var welcomeText = '<?php echo esc_js( $welcome_text ); ?>';
 
-	var isOpen    = false;
 	var isLoading = false;
 	var welcomed  = false;
 
+	// The panel is a non-modal <dialog>: show() keeps the page usable. A non-modal dialog gets
+	// no browser Escape or light dismiss, so the handlers at the bottom do both.
+	// Whether it is open is read from the dialog itself (panel.open), never from a copy, so the
+	// toggle, Escape and outside-click handlers can't act on stale state.
 	function openPanel() {
-		isOpen = true;
-		panel.hidden = false;
+		if ( panel.open ) return;
+		panel.show();
 		toggle.setAttribute('aria-expanded', 'true');
 		if ( ! welcomed ) {
 			welcomed = true;
@@ -2168,15 +2181,28 @@ add_action(
 			el.textContent = welcomeText;
 			messages.appendChild(el);
 		}
-		setTimeout(function () { input.focus(); }, 60);
+		// show() moves focus to the dialog's first focusable element (the close button) at once.
+		// Move it on to the input in the same task: a delayed focus left the close button focused
+		// long enough for the rest of the Enter key press that opened the panel to close it again.
+		input.focus();
 	}
 
-	function closePanel() {
-		isOpen = false;
-		panel.hidden = true;
+	// Runs once per close, whichever comes first: closePanel() straight away, or the dialog's
+	// close event, which also covers a close from anywhere else (another script calling close()).
+	// The event is queued and can arrive late, even after the panel was reopened, hence the guards.
+	function syncClosed() {
+		if ( panel.open || toggle.getAttribute('aria-expanded') === 'false' ) return;
 		toggle.setAttribute('aria-expanded', 'false');
 		toggle.focus();
 	}
+
+	function closePanel() {
+		if ( ! panel.open ) return;
+		panel.close();
+		syncClosed();
+	}
+
+	panel.addEventListener('close', syncClosed);
 
 	// Renders inline Markdown: **bold**, *italic*, `code`, [text](url), bare https:// URLs.
 	// Bold, italic and link text are rendered recursively, so nested formatting such as
@@ -2419,17 +2445,17 @@ add_action(
 		});
 	}
 
-	toggle.addEventListener('click', function () { isOpen ? closePanel() : openPanel(); });
+	toggle.addEventListener('click', function () { panel.open ? closePanel() : openPanel(); });
 	closeBtn.addEventListener('click', closePanel);
 	sendBtn.addEventListener('click', send);
 	input.addEventListener('keydown', function (e) {
 		if (e.key === 'Enter' && ! e.shiftKey) { e.preventDefault(); send(); }
 	});
 	document.addEventListener('keydown', function (e) {
-		if (e.key === 'Escape' && isOpen) closePanel();
+		if (e.key === 'Escape' && panel.open) closePanel();
 	});
 	document.addEventListener('click', function (e) {
-		if (isOpen && ! widget.contains(e.target)) closePanel();
+		if (panel.open && ! widget.contains(e.target)) closePanel();
 	});
 })();
 </script>

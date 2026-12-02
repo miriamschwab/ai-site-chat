@@ -9,6 +9,7 @@ Most AI chat solutions for WordPress are complex, expensive, or require external
 ## Features
 
 - **Floating chat widget** with dark mode support
+- **Accessible chat panel** — a native, non-modal `<dialog>` that leaves the page usable, with keyboard navigation, Escape to close, and focus returned to the chat button
 - **Automatic content indexing** — fetches all published content including custom post types, Elementor content, and ACF fields
 - **Smart caching** — 12-hour transient cache, automatically cleared when any post is saved
 - **Per-IP rate limiting** with configurable threshold and email alerts to the admin

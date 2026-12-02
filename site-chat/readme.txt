@@ -2,9 +2,9 @@
 Contributors: miriamschwab
 Tags: ai, chat, chatbot, claude, anthropic
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.10.1
+Stable tag: 2.10.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,7 +28,7 @@ Site Chat indexes your published posts, pages, and custom post types, then uses 
 * Enable/disable toggle
 * Custom instructions field — add persona, tone, or topic emphasis
 * Responsive — collapses to icon-only on small screens
-* Accessibility-friendly — ARIA roles, keyboard navigation, focus management
+* Accessibility-friendly — the chat panel is a native dialog that leaves the page usable, with keyboard navigation, Escape to close, and focus that returns to the chat button
 * WordPress Abilities API integration — lets AI agents read settings/logs and update settings (requires WordPress 6.9+)
 
 **Requirements**
@@ -76,7 +76,7 @@ Yes. Use the **Custom Instructions** field in Settings > AI Site Chat to add per
 
 = What if my site has a lot of content? =
 
-The plugin caps the context sent to the API at 200,000 characters. If your site is very large, the most recently updated content will be included first and older content may be truncated.
+The plugin caps the context sent to the API at 200,000 characters. Content is gathered one post type at a time, newest published first, and anything past the cap is cut off, so on a very large site the oldest items of the last post types are the ones left out.
 
 Three settings help you fit more in: uncheck post types you don't need, set a lower per-item character limit next to any short-form type, and list presentation-only custom fields (embed markup, link labels, layout settings) under Excluded Custom Fields. Use "View Content Index" to see the exact character count before and after. Developers can also use the `site_chat_context_posts_limit`, `site_chat_context_post_content_limit`, `site_chat_excluded_fields` and `site_chat_max_field_chars` filters.
 
@@ -102,6 +102,10 @@ Yes. The widget CSS and JS are output inline via `wp_footer` to bypass CDN cachi
 2. Settings > AI Site Chat — API key, rate limit, and custom instructions.
 
 == Changelog ==
+
+= 2.10.2 - 2026-12-02 =
+* Tested with WordPress 7.2.
+* The chat panel is now a native HTML dialog element. It still opens beside the page without blocking it, and Escape, the close button and clicking outside all close it as before.
 
 = 2.10.1 - 2026-11-21 =
 * Fixed: when an AI agent turned the chat widget or conversation logging off through the Update Settings ability and sent "false" as text, the setting was switched on instead. Both settings now read "false" as off.
